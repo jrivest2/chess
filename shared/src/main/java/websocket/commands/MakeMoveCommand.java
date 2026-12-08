@@ -2,7 +2,7 @@ package websocket.commands;
 
 public class MakeMoveCommand extends UserGameCommand {
 
-    public MakeMoveCommand(CommandType commandType, String authToken, Integer gameID) {
-        super(commandType, authToken, gameID);
+    public MakeMoveCommand(String authToken, Integer gameID) {
+        super(CommandType.MAKE_MOVE, authToken, gameID);
     }
 }

@@ -1,7 +1,7 @@
 package websocket.messages;
 
 public class NotificationMessage extends ServerMessage {
-    public NotificationMessage(ServerMessageType type) {
-        super(type);
+    public NotificationMessage() {
+        super(ServerMessageType.NOTIFICATION);
     }
 }

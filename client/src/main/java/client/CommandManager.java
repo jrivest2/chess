@@ -6,6 +6,7 @@ import model.ListGameResult;
 import model.LoginResult;
 import model.RegisterResult;
 import ui.ConsoleView;
+import websocket.ResponseException;
 
 import java.util.ArrayList;
 import java.util.HashMap;

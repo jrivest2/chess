@@ -5,6 +5,7 @@ import model.RegisterResult;
 import org.junit.jupiter.api.*;
 import server.Server;
 import service.UserService;
+import websocket.ResponseException;
 
 import static org.junit.jupiter.api.Assertions.*;
 

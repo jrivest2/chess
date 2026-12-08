@@ -2,6 +2,7 @@ package client;
 
 import com.google.gson.Gson;
 import model.*;
+import websocket.ResponseException;
 
 import java.net.URI;
 import java.net.http.HttpClient;
