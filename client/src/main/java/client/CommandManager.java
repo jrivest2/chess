@@ -7,7 +7,11 @@ import model.LoginResult;
 import model.RegisterResult;
 import ui.ConsoleView;
 import websocket.ResponseException;
+import websocket.commands.ConnectCommand;
+import websocket.commands.LeaveCommand;
+import websocket.messages.LoadGameMessage;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Objects;
@@ -15,35 +19,59 @@ import java.util.Objects;
 public class CommandManager {
     private final HashMap<String, Command> commands = new HashMap<>();
     private final ServerFacade serverFacade;
+    private final WebSocketFacade webSocketFacade;
     private ArrayList<GameData> gameList;
     private final ConsoleView view;
 
-    public CommandManager(CommandHandler quitFunc, ServerFacade serverFacade, ConsoleView view) {
+    public ChessGame.TeamColor getLastDrawColor() {
+        return lastDrawColor;
+    }
+
+    private ChessGame.TeamColor lastDrawColor = ChessGame.TeamColor.WHITE;
+    private int lastDrawID;
+
+    public CommandManager(CommandHandler quitFunc, ServerFacade serverFacade, ConsoleView view, WebSocketFacade webSocketFacade) {
         commands.put("register", new Command(3, "Expected: <username> <password> <email>", this::register));
         commands.put("login", new Command(2, "Expected: <username> <password>", this::login));
         commands.put("create", new Command(1, "Expected: <name of new game>", this::create));
         commands.put("observe", new Command(1, "Expected: <Game Number>", this::observe));
         commands.put("play", new Command(1, "Expected: <Game Number> <White | Black>", this::join));
+        commands.put("leave", new Command(0, "", params -> leave()));
         commands.put("list", new Command(0, "", params -> list()));
         commands.put("logout", new Command(0, "", params -> logout()));
         commands.put("help", new Command(0, "", params -> help()));
+        commands.put("redraw", new Command(0, "", params -> redrawBoard()));
         commands.put("quit", new Command(0, "", quitFunc));
         this.serverFacade = serverFacade;
+        this.webSocketFacade = webSocketFacade;
         this.view = view;
+    }
+
+    private String leave() throws IOException {
+        webSocketFacade.sendCommand(new LeaveCommand(serverFacade.getAuthToken(),lastDrawID));
+        return "You have left the game: " + gameList.get(lastDrawID).gameName();
+    }
+
+    private String redrawBoard() {
+        view.drawBoard(gameList.get(lastDrawID).game(),lastDrawColor);
+        return "";
     }
 
     private String join(String[] params) throws ResponseException {
         GameData game;
         try {
             game = gameList.get(Integer.parseInt(params[0])-1);
+            lastDrawID = Integer.parseInt(params[0])-1;
         } catch (Exception e) {
             throw new ResponseException(ResponseException.Code.ClientError,
                     "The Game ID needs to be a number in the list of games. Try \"list\"");
         }
         if (Objects.equals(params[1], "white")) {
             view.drawBoard(game.game(), ChessGame.TeamColor.WHITE);
+            lastDrawColor = ChessGame.TeamColor.WHITE;
         } else if (params[1].equals("black")) {
             view.drawBoard(game.game(), ChessGame.TeamColor.BLACK);
+            lastDrawColor = ChessGame.TeamColor.BLACK;
         } else {
             throw new ResponseException(ResponseException.Code.ClientError,
                     "The Team Color needs to be \"white\" or \"black\"");
@@ -62,10 +90,19 @@ public class CommandManager {
         GameData game;
         try {
             game = gameList.get(Integer.parseInt(params[0])-1);
+            lastDrawID = Integer.parseInt(params[0])-1;
+            webSocketFacade.connectToSocket();
+
+            webSocketFacade.sendCommand(new ConnectCommand(serverFacade.getAuthToken(),game.gameID()));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         } catch (Exception e) {
-            throw new ResponseException(ResponseException.Code.ClientError,
-                    "The Game ID needs to be a number in the list of games. Try \"list\"");
-        }        view.drawBoard(game.game(), ChessGame.TeamColor.WHITE);
+            throw new RuntimeException(e);
+//            throw new ResponseException(ResponseException.Code.ClientError,
+//                    "The Game ID needs to be a number in the list of games. Try \"list\"");
+        }
+        view.drawBoard(game.game(), ChessGame.TeamColor.WHITE);
+        lastDrawColor = ChessGame.TeamColor.WHITE;
         return "Enjoy the game!";
     }
 
@@ -167,4 +204,11 @@ public class CommandManager {
         return commands.get(name) == null ? commands.get("help") : commands.get(name);
     }
 
+    public void updateGameinList(GameData game, int gameID) {
+        for (int i = 0; i < gameList.size(); i++) {
+            if (gameList.get(i).gameID() == gameID) {
+                gameList.set(i,game);
+            }
+        }
+    }
 }
