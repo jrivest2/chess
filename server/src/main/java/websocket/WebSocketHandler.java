@@ -1,5 +1,4 @@
 package websocket;
-import chess.ChessMove;
 import com.google.gson.Gson;
 import io.javalin.http.Context;
 import org.jetbrains.annotations.NotNull;
@@ -10,6 +9,7 @@ import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
+import websocket.messages.NotificationMessage;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
     private final ConnectionManager connections;
@@ -29,7 +29,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleConnect(@NotNull WsConnectContext wsConnectContext) throws Exception {
-
+        wsConnectContext.enableAutomaticPings();
+        System.out.println("WebSocket connected");
     }
 
     @Override
@@ -37,8 +38,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         var connection = new SessionConnection(ctx.session);
         switch (command.getCommandType()) {
-            case CONNECT -> enter(command.getGameID(), connection);
-            case LEAVE -> leave(connection);
+            case CONNECT -> {
+                connect(command.getGameID(), connection);
+            }
+            case LEAVE -> {
+                leave(connection);
+                ctx.closeSession();
+            }
             case MAKE_MOVE -> makeMove(ctx.message(),connection);
             case RESIGN -> resign(command.getGameID(),connection);
         }
@@ -50,9 +56,14 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private void makeMove(String message, SessionConnection connection) {
     }
 
-    private void enter(Integer gameID, SessionConnection connection) {
+    private void connect(Integer gameID, SessionConnection connection) {
+        connections.add(connection,gameID);
     }
 
     private void leave(SessionConnection connection) {
+        if (connection.isOpen()) {
+            this.connections.broadcastAll(new NotificationMessage("Player left game"),connections.getID(connection));
+            this.connections.remove(connection);
+        }
     }
 }

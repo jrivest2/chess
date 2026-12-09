@@ -13,6 +13,15 @@ public class ServerFacade {
     private final HttpClient client = HttpClient.newHttpClient();
     private final String serverUrl;
     private final Gson gson = new Gson();
+
+    public String getAuthToken() {
+        return authToken;
+    }
+
+    public String getServerUrl() {
+        return serverUrl;
+    }
+
     private String authToken = null;
 
     public ServerFacade(String url) {

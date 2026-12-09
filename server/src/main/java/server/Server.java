@@ -8,11 +8,15 @@ import dataaccess.IncorrectCredentialsException;
 import io.javalin.*;
 import io.javalin.http.Context;
 import model.*;
+import websocket.ConnectionManager;
+import websocket.WebSocketHandler;
 
 import java.util.Map;
 
 
 public class Server {
+    private final ConnectionManager connections = new ConnectionManager();
+    private final WebSocketHandler webSocketHandler = new WebSocketHandler(connections);
     UserService userService;
 
     {
@@ -36,6 +40,11 @@ public class Server {
             javalin.get("/game", this::listGames);
             javalin.put("/game", this::joinGame);
             javalin.delete("/db", this::clearDB);
+            javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
+        });
     }
 
     private void joinGame(Context ctx) {
