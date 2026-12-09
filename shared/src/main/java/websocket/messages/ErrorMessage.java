@@ -9,4 +9,8 @@ public class ErrorMessage extends ServerMessage {
     public String getErrorMessage() {
         return this.errorMessage;
     }
+
+    public String getMessage() {
+        return this.errorMessage;
+    }
 }

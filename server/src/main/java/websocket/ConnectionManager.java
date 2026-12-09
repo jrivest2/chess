@@ -10,27 +10,31 @@ import java.util.concurrent.ConcurrentHashMap;
  * Broadcasting is best effort: a failed connection is dropped and never stops the others.
  */
 public class ConnectionManager {
-    private final Map<Connection, String> visitors = new ConcurrentHashMap<>();
+    private final Map<Connection, Integer> visitors = new ConcurrentHashMap<>();
 
-    public void add(Connection connection, String visitorName) {
-        visitors.put(connection, visitorName);
+    public void add(Connection connection, Integer gameID) {
+        visitors.put(connection, gameID);
     }
+    public int getID(Connection connection) {return visitors.get(connection);}
 
     /**
      * @return the visitor's name, or null if the connection never entered
      */
-    public String remove(Connection connection) {
+    public Integer remove(Connection connection) {
         return visitors.remove(connection);
     }
 
-    public void broadcastAll(ServerMessage notification) {
-        broadcastAll(null, notification);
+    public void broadcastAll(ServerMessage notification, int gameID) {
+        broadcastAll(null, notification, gameID);
     }
 
-    public void broadcastAll(Connection excludeConnection, ServerMessage notification) {
+    public void broadcastAll(Connection excludeConnection, ServerMessage notification, int gameID) {
         String msg = notification.toJson();
         for (Connection connection : visitors.keySet()) {
             if (connection.equals(excludeConnection)) {
+                continue;
+            }
+            if (visitors.get(connection) != gameID) {
                 continue;
             }
             if (!connection.isOpen()) {
