@@ -81,7 +81,10 @@ public class CommandManager implements MessageObserver{
         }
         try {
             serverFacade.join(params[1],game.gameID());
-            return "IMPLEMENT THIS";
+            webSocketFacade.connectToSocket();
+            this.webSocketFacade.setNotificationObserver(this);
+            webSocketFacade.sendCommand(new ConnectCommand(serverFacade.getAuthToken(),game.gameID()));
+            return "You have joined the game";
         } catch (Exception e) {
             if (e.getMessage().contains("403")){
                 throw new ResponseException(ResponseException.Code.ClientError,"That Team color is already taken.");
