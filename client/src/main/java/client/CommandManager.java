@@ -9,14 +9,17 @@ import ui.ConsoleView;
 import websocket.ResponseException;
 import websocket.commands.ConnectCommand;
 import websocket.commands.LeaveCommand;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Objects;
 
-public class CommandManager {
+public class CommandManager implements MessageObserver{
     private final HashMap<String, Command> commands = new HashMap<>();
     private final ServerFacade serverFacade;
     private final WebSocketFacade webSocketFacade;
@@ -92,7 +95,7 @@ public class CommandManager {
             game = gameList.get(Integer.parseInt(params[0])-1);
             lastDrawID = Integer.parseInt(params[0])-1;
             webSocketFacade.connectToSocket();
-
+            this.webSocketFacade.setNotificationObserver(this);
             webSocketFacade.sendCommand(new ConnectCommand(serverFacade.getAuthToken(),game.gameID()));
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -208,6 +211,20 @@ public class CommandManager {
         for (int i = 0; i < gameList.size(); i++) {
             if (gameList.get(i).gameID() == gameID) {
                 gameList.set(i,game);
+            }
+        }
+    }
+
+    @Override
+    public void notify(ServerMessage notification) {
+        switch (notification.getServerMessageType()) {
+            case NOTIFICATION -> System.out.println(((NotificationMessage)notification).getMessage());
+            case ERROR -> System.out.println(((ErrorMessage)notification).getMessage());
+            case LOAD_GAME -> {
+                ChessGame.TeamColor color = getLastDrawColor();
+                GameData game = ((LoadGameMessage)notification).getGameData();
+                updateGameinList(game, game.gameID());
+                view.drawBoard(game.game(),color);
             }
         }
     }

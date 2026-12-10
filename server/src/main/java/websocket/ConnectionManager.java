@@ -29,7 +29,7 @@ public class ConnectionManager {
     }
 
     public void broadcastAll(Connection excludeConnection, ServerMessage notification, int gameID) {
-        String msg = notification.toJson();
+        String msg;
         for (Connection connection : visitors.keySet()) {
             if (connection.equals(excludeConnection)) {
                 continue;
@@ -42,6 +42,7 @@ public class ConnectionManager {
                 continue;
             }
             try {
+                msg = notification.toJson();
                 connection.send(msg);
             } catch (IOException ex) {
                 visitors.remove(connection);

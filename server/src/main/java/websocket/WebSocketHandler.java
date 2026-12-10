@@ -1,6 +1,5 @@
 package websocket;
 import com.google.gson.Gson;
-import io.javalin.http.Context;
 import org.jetbrains.annotations.NotNull;
 import websocket.commands.UserGameCommand;
 import io.javalin.websocket.WsCloseContext;
@@ -15,10 +14,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private final ConnectionManager connections;
     public WebSocketHandler(ConnectionManager connections){
         this.connections = connections;
-    }
-
-    public void handleMessage(Context ctx) {
-
     }
 
     @Override
@@ -58,11 +53,12 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private void connect(Integer gameID, SessionConnection connection) {
         connections.add(connection,gameID);
+
     }
 
     private void leave(SessionConnection connection) {
         if (connection.isOpen()) {
-            this.connections.broadcastAll(new NotificationMessage("Player left game"),connections.getID(connection));
+            this.connections.broadcastAll(connection, new NotificationMessage("Player left game"),connections.getID(connection));
             this.connections.remove(connection);
         }
     }

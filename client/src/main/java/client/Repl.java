@@ -1,17 +1,11 @@
 package client;
 
-import chess.ChessGame;
-import model.GameData;
 import ui.ConsoleView;
-import websocket.messages.ErrorMessage;
-import websocket.messages.LoadGameMessage;
-import websocket.messages.NotificationMessage;
-import websocket.messages.ServerMessage;
 
 import java.util.Arrays;
 import java.util.Scanner;
 
-public class Repl implements MessageObserver {
+public class Repl {
     private final ServerFacade serverFacade;
     private final ConsoleView view;
     private final CommandManager commandManager;
@@ -24,7 +18,7 @@ public class Repl implements MessageObserver {
     public Repl(ServerFacade serverFacade, ConsoleView view, WebSocketFacade webSocketFacade) {
         this.serverFacade = serverFacade;
         this.webSocketFacade = webSocketFacade;
-        this.webSocketFacade.setNotificationObserver(this);
+//        this.webSocketFacade.setNotificationObserver(this);
         this.view = view;
         this.commandManager = new CommandManager(params->{
             state = State.QUIT;
@@ -63,17 +57,5 @@ public class Repl implements MessageObserver {
     }
 
 
-    @Override
-    public void notify(ServerMessage notification) {
-        switch (notification.getServerMessageType()) {
-            case NOTIFICATION -> System.out.println(((NotificationMessage)notification).getMessage());
-            case ERROR -> System.out.println(((ErrorMessage)notification).getMessage());
-            case LOAD_GAME -> {
-                ChessGame.TeamColor color = commandManager.getLastDrawColor();
-                GameData game = ((LoadGameMessage)notification).getGameData();
-                commandManager.updateGameinList(game, game.gameID());
-                view.drawBoard(game.game(),color);
-            }
-        }
-    }
+
 }
