@@ -15,6 +15,16 @@ public class ChessGame {
     TeamColor teamTurnIndicator = TeamColor.WHITE;
     ChessBoard board = new ChessBoard();
 
+    public boolean isGameover() {
+        return gameover;
+    }
+
+    public void setGameover(boolean gameover) {
+        this.gameover = gameover;
+    }
+
+    boolean gameover = false;
+
 
     public ChessGame() {
         this.board.resetBoard();

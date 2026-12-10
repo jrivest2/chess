@@ -12,6 +12,7 @@ import websocket.ResponseException;
 import websocket.commands.ConnectCommand;
 import websocket.commands.LeaveCommand;
 import websocket.commands.MakeMoveCommand;
+import websocket.commands.ResignCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -21,6 +22,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Objects;
+import java.util.Scanner;
 
 public class CommandManager implements MessageObserver{
     private final HashMap<String, Command> commands = new HashMap<>();
@@ -44,6 +46,7 @@ public class CommandManager implements MessageObserver{
         commands.put("observe", new Command(1, "Expected: <Game Number>", this::observe));
         commands.put("play", new Command(1, "Expected: <Game Number> <White | Black>", this::join));
         commands.put("leave", new Command(0, "", params -> leave()));
+        commands.put("resign", new Command(0, "", params -> resign()));
         commands.put("list", new Command(0, "", params -> list()));
         commands.put("logout", new Command(0, "", params -> logout()));
         commands.put("help", new Command(0, "", params -> help()));
@@ -53,6 +56,18 @@ public class CommandManager implements MessageObserver{
         this.webSocketFacade = webSocketFacade;
         this.view = view;
     }
+
+    private String resign() throws IOException {
+        System.out.println("Are you sure? yes/no\n");
+        String line = new Scanner(System.in).nextLine();
+        String[] tokens = line.trim().split("\\s+");
+        String confirmationResponse = tokens[0].toLowerCase();
+        if (confirmationResponse.equals("yes")) {
+            webSocketFacade.sendCommand(new ResignCommand(serverFacade.getAuthToken(),gameList.get(lastDrawID).gameID()));
+        }
+        return "";
+    }
+
     private int alphaToNum(char col) {
         return switch (col) {
             case 'a' -> 1;

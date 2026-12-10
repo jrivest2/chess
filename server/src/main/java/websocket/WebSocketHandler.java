@@ -57,7 +57,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     ctx.closeSession();
                 }
                 case MAKE_MOVE -> makeMove(ctx.message(), connection);
-                case RESIGN -> resign(command.getGameID(), connection);
+                case RESIGN -> resign(command, connection);
             }
         } catch (Exception e) {
             e.printStackTrace(); // Check your test console output for this!
@@ -65,7 +65,27 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void resign(Integer gameID, SessionConnection connection) {
+    private void resign(UserGameCommand cmd, SessionConnection connection) throws IOException {
+        int id = cmd.getGameID();
+        String user;
+        GameData game = gameDAO.getGame(id);
+        if (game.game().isGameover()) {
+            connection.send(gson.toJson(new ErrorMessage("Cannot resign from previously ended game")));
+        } else {
+            try {
+                user = authDao.getAuth(cmd.getAuthToken()).username();
+            } catch (Exception e) {
+                connection.send(gson.toJson(new ErrorMessage("Please sign in")));
+                return;
+            }
+            if (!user.equals(game.whiteUsername()) && !user.equals(game.blackUsername())) {
+                connection.send(gson.toJson(new ErrorMessage("Observers cannot make moves")));
+                return;
+            }
+            game.game().setGameover(true);
+            gameDAO.putGame(game.game(),game.gameID());
+            this.connections.broadcastAll(new NotificationMessage(user + " has resigned"), connections.getID(connection));
+        }
     }
 
     private void makeMove(String message, SessionConnection connection) throws InvalidMoveException, IOException {
@@ -94,8 +114,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             if (game.game().isInCheckmate(ChessGame.TeamColor.BLACK)
                     || game.game().isInCheckmate(ChessGame.TeamColor.WHITE)
                     || game.game().isInStalemate(ChessGame.TeamColor.BLACK)
-                    || game.game().isInStalemate(ChessGame.TeamColor.WHITE)) {
+                    || game.game().isInStalemate(ChessGame.TeamColor.WHITE)
+                    || game.game().isGameover()) {
                 connection.send(gson.toJson(new ErrorMessage("Game is already over. No moves left.")));
+                game.game().setGameover(true);
+                gameDAO.putGame(game.game(),game.gameID());
                 return;
             }
             game.game().makeMove(cmd.getMove());
