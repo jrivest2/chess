@@ -224,6 +224,7 @@ public class CommandManager implements MessageObserver{
             case NOTIFICATION -> System.out.println(((NotificationMessage)notification).getMessage());
             case ERROR -> System.out.println(((ErrorMessage)notification).getMessage());
             case LOAD_GAME -> {
+                System.out.println("We made it to the notify method");
                 ChessGame.TeamColor color = getLastDrawColor();
                 GameData game = ((LoadGameMessage)notification).getGameData();
                 updateGameinList(game, game.gameID());
