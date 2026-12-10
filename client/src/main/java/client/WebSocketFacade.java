@@ -17,14 +17,13 @@ public class WebSocketFacade extends Endpoint {
 
     Session session;
     MessageObserver notificationObserver;
-    private URI socketURI;
-    private WebSocketContainer container;
+    private final URI socketURI;
+    private final WebSocketContainer container;
 
     public WebSocketFacade(String url) throws ResponseException, URISyntaxException, DeploymentException, IOException {
 
         url = url.replace("http", "ws");
         socketURI = new URI(url + "/ws");
-        this.notificationObserver = notificationObserver;
 
         container = ContainerProvider.getWebSocketContainer();
 
@@ -35,10 +34,6 @@ public class WebSocketFacade extends Endpoint {
     //Endpoint requires this method, but you don't have to do anything
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig){
-    }
-    @OnError
-    public void onError(Session session, Throwable throwable) {
-        throwable.printStackTrace();
     }
 
     public void setNotificationObserver(MessageObserver notificationObserver) {
