@@ -1,10 +1,13 @@
 package websocket;
+import chess.ChessGame;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.sql.SqlAuthDAO;
 import dataaccess.sql.SqlGameDAO;
 import model.AuthData;
 import model.GameData;
 import org.jetbrains.annotations.NotNull;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
@@ -40,27 +43,75 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleMessage(@NotNull WsMessageContext ctx) throws Exception {
-        UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
-        var connection = new SessionConnection(ctx.session);
-        switch (command.getCommandType()) {
-            case CONNECT -> {
-                GameData game = gameDAO.getGame(command.getGameID());
-                connect(command, connection, game);
+        try {
+            UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+            var connection = new SessionConnection(ctx.session);
+            switch (command.getCommandType()) {
+                case CONNECT -> {
+                    GameData game = gameDAO.getGame(command.getGameID());
+                    connect(command, connection, game);
 
+                }
+                case LEAVE -> {
+                    leave(connection, command);
+                    ctx.closeSession();
+                }
+                case MAKE_MOVE -> makeMove(ctx.message(), connection);
+                case RESIGN -> resign(command.getGameID(), connection);
             }
-            case LEAVE -> {
-                leave(connection, command);
-                ctx.closeSession();
-            }
-            case MAKE_MOVE -> makeMove(ctx.message(),connection);
-            case RESIGN -> resign(command.getGameID(),connection);
+        } catch (Exception e) {
+            e.printStackTrace(); // Check your test console output for this!
+            throw new Exception("Error: " + e.getMessage());
         }
     }
 
     private void resign(Integer gameID, SessionConnection connection) {
     }
 
-    private void makeMove(String message, SessionConnection connection) {
+    private void makeMove(String message, SessionConnection connection) throws InvalidMoveException, IOException {
+        try {
+            MakeMoveCommand cmd = gson.fromJson(message, MakeMoveCommand.class);
+            int id = cmd.getGameID();
+            GameData game = gameDAO.getGame(id);
+            String user;
+            try {
+                user = authDao.getAuth(cmd.getAuthToken()).username();
+            } catch (Exception e) {
+                connection.send(gson.toJson(new ErrorMessage("Please sign in")));
+                return;
+            }
+            ChessGame.TeamColor userColor;
+            if (user.equals(game.whiteUsername())) { userColor = ChessGame.TeamColor.WHITE; }
+            else if (user.equals(game.blackUsername())) { userColor = ChessGame.TeamColor.BLACK; }
+            else {
+                connection.send(gson.toJson(new ErrorMessage("Observers cannot make moves")));
+                return;
+            }
+            if (game.game().getTeamTurn() != userColor) {
+                connection.send(gson.toJson(new ErrorMessage("It is not your turn. Please wait.")));
+                return;
+            }
+            if (game.game().isInCheckmate(ChessGame.TeamColor.BLACK)
+                    || game.game().isInCheckmate(ChessGame.TeamColor.WHITE)
+                    || game.game().isInStalemate(ChessGame.TeamColor.BLACK)
+                    || game.game().isInStalemate(ChessGame.TeamColor.WHITE)) {
+                connection.send(gson.toJson(new ErrorMessage("Game is already over. No moves left.")));
+                return;
+            }
+            game.game().makeMove(cmd.getMove());
+            gameDAO.putGame(game.game(), id);
+            this.connections.broadcastAll(connection, new NotificationMessage(user + " made a move"),connections.getID(connection));
+            this.connections.broadcastAll(new LoadGameMessage(game), connections.getID(connection));
+
+            if (game.game().isInCheckmate(ChessGame.TeamColor.BLACK)
+                    || game.game().isInCheckmate(ChessGame.TeamColor.WHITE)
+                    || game.game().isInStalemate(ChessGame.TeamColor.BLACK)
+                    || game.game().isInStalemate(ChessGame.TeamColor.WHITE)) {
+                this.connections.broadcastAll(new NotificationMessage("Game over. No moves left."), connections.getID(connection));
+            }
+        } catch (InvalidMoveException e) {
+            connection.send(gson.toJson(new ErrorMessage("Invalid move")));
+        }
     }
 
     private void connect(UserGameCommand cmd, SessionConnection connection, GameData game) throws IOException {

@@ -39,19 +39,20 @@ public class ConsoleView {
 
     public void drawBoard(ChessGame game, ChessGame.TeamColor perspective) {
         System.out.flush();
+        System.out.println("\n");
         ChessBoard board = game.getBoard();
         String[] letters = {"\u2001","a "," b ","  c ","  d  "," e ",
                 "  f ","\u2001g ","\u2001 h ","\u2001"};
         String[] blackPerspLetters = {"\u2001","\u2001 a ","\u2001b ","  c ","d ","  e  ",
                 "   f ","  g","h ","\u2001"};
-        int[] nums = {9,8,7,6,5,4,3,2,1,0};
+        int[] nums = {0,1,2,3,4,5,6,7,8,9};
         int modular;
-        if (perspective == ChessGame.TeamColor.WHITE) {modular = 0;}
+        if (perspective != ChessGame.TeamColor.WHITE) {modular = 0;}
         else {modular = 1;}
-        if (perspective == ChessGame.TeamColor.WHITE) {
-            drawLoop(letters,board,perspective,nums,modular);
-        } else {
+        if (perspective != ChessGame.TeamColor.WHITE) {
             drawLoop(blackPerspLetters,board,perspective,nums,modular);
+        } else {
+            drawLoop(letters,board,perspective,nums,modular);
         }
         resetColors();
         System.out.print('\n');
@@ -59,11 +60,12 @@ public class ConsoleView {
 
     private void drawLoop(String[] letters, ChessBoard board, ChessGame.TeamColor perspective, int[] nums, int modular) {
         boolean checkTeam = perspective == ChessGame.TeamColor.WHITE;
-        int i_start = checkTeam ? 0 : 9;
+        int i_start = checkTeam ? 9 : 0;
         int j_start = checkTeam ? 0 : 9;
         int iter = checkTeam ? 1 : -1;
+        int whtIter = checkTeam ? -1 : 1;
 
-        for (int i = i_start; checkTeam ? i < 10 : i > -1; i+= iter) {
+        for (int i = i_start; checkTeam ? i > -1 : i < 10; i+= whtIter) {
             for (int j = j_start; checkTeam ? j < 10 : j > -1; j+= iter) {
                 if (i == 0 || i == 9 || j == 0 || j == 9) {
                     print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY);
@@ -99,42 +101,42 @@ public class ConsoleView {
     private void printPiece(ChessBoard board, int i, int j, ChessGame.TeamColor color) {
         switch (board.getPiece(new ChessPosition(i, j)).getPieceType()) {
             case PAWN -> {
-                if (color == ChessGame.TeamColor.WHITE) {
+                if (color != ChessGame.TeamColor.WHITE) {
                     print(EscapeSequences.WHITE_PAWN);
                 } else {
                     print(EscapeSequences.BLACK_PAWN);
                 }
             }
             case QUEEN -> {
-                if (color == ChessGame.TeamColor.WHITE) {
+                if (color != ChessGame.TeamColor.WHITE) {
                     print(EscapeSequences.WHITE_QUEEN);
                 } else {
                     print(EscapeSequences.BLACK_QUEEN);
                 }
             }
             case KING -> {
-                if (color == ChessGame.TeamColor.WHITE) {
+                if (color != ChessGame.TeamColor.WHITE) {
                     print(EscapeSequences.WHITE_KING);
                 } else {
                     print(EscapeSequences.BLACK_KING);
                 }
             }
             case ROOK -> {
-                if (color == ChessGame.TeamColor.WHITE) {
+                if (color != ChessGame.TeamColor.WHITE) {
                     print(EscapeSequences.WHITE_ROOK);
                 } else {
                     print(EscapeSequences.BLACK_ROOK);
                 }
             }
             case BISHOP -> {
-                if (color == ChessGame.TeamColor.WHITE) {
+                if (color != ChessGame.TeamColor.WHITE) {
                     print(EscapeSequences.WHITE_BISHOP);
                 } else {
                     print(EscapeSequences.BLACK_BISHOP);
                 }
             }
             case KNIGHT -> {
-                if (color == ChessGame.TeamColor.WHITE) {
+                if (color != ChessGame.TeamColor.WHITE) {
                     print(EscapeSequences.WHITE_KNIGHT);
                 } else {
                     print(EscapeSequences.BLACK_KNIGHT);

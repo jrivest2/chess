@@ -145,6 +145,24 @@ public class SqlGameDAO implements GameDAO {
         }
     }
 
+
+    public void putGame(ChessGame game, int gameID) {
+        try (var conn = DatabaseManager.getConnection()) {
+            try (var preparedStatement = conn.prepareStatement("UPDATE GameData SET game = ? WHERE gameID = ?;")) {
+                preparedStatement.setInt(2, gameID);
+                preparedStatement.setObject(1, new Gson().toJson(game));
+                var rs = preparedStatement.executeUpdate();
+
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        } catch (DataAccessException e) {
+            throw new ServerIssueException("Error: There was an issue in the Server. If the Issue persists, please contact support.");
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @Override
     public void clearDB() {
         try (var conn = DatabaseManager.getConnection()) {

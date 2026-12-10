@@ -1,6 +1,8 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
 import model.GameData;
 import model.ListGameResult;
 import model.LoginResult;
@@ -9,6 +11,7 @@ import ui.ConsoleView;
 import websocket.ResponseException;
 import websocket.commands.ConnectCommand;
 import websocket.commands.LeaveCommand;
+import websocket.commands.MakeMoveCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -36,6 +39,7 @@ public class CommandManager implements MessageObserver{
     public CommandManager(CommandHandler quitFunc, ServerFacade serverFacade, ConsoleView view, WebSocketFacade webSocketFacade) {
         commands.put("register", new Command(3, "Expected: <username> <password> <email>", this::register));
         commands.put("login", new Command(2, "Expected: <username> <password>", this::login));
+        commands.put("move", new Command(2, "Expected: <start position> <end position>", this::makeMove));
         commands.put("create", new Command(1, "Expected: <name of new game>", this::create));
         commands.put("observe", new Command(1, "Expected: <Game Number>", this::observe));
         commands.put("play", new Command(1, "Expected: <Game Number> <White | Black>", this::join));
@@ -48,6 +52,39 @@ public class CommandManager implements MessageObserver{
         this.serverFacade = serverFacade;
         this.webSocketFacade = webSocketFacade;
         this.view = view;
+    }
+    private int alphaToNum(char col) {
+        return switch (col) {
+            case 'a' -> 1;
+            case 'b' -> 2;
+            case 'c' -> 3;
+            case 'd' -> 4;
+            case 'e' -> 5;
+            case 'f' -> 6;
+            case 'g' -> 7;
+            case 'h' -> 8;
+            default -> 9;
+        };
+    }
+    private String makeMove(String[] params) throws IOException {
+        int iStart;
+        int jStart = Character.getNumericValue(params[0].charAt(1));
+        iStart = alphaToNum(params[0].charAt(0));
+        int iEnd;
+        int jEnd = Character.getNumericValue(params[1].charAt(1));
+        iEnd = alphaToNum(params[0].charAt(0));
+        if (iStart > 8 || Character.isLetter(jStart) || iEnd > 8
+                || Character.isLetter(jEnd) || 1 > jStart
+                || jStart > 8 || 1 > jEnd || jEnd > 8) {
+            return "Invalid Move";
+        }
+
+        ChessPosition startPos = new ChessPosition(jStart,iStart);
+        ChessPosition endPos = new ChessPosition(jEnd,iEnd);
+        ChessMove move = new ChessMove(startPos,endPos,null);
+
+        webSocketFacade.sendCommand(new MakeMoveCommand(serverFacade.getAuthToken(),gameList.get(lastDrawID).gameID(), move));
+        return "";
     }
 
     private String leave() throws IOException {
@@ -70,10 +107,8 @@ public class CommandManager implements MessageObserver{
                     "The Game ID needs to be a number in the list of games. Try \"list\"");
         }
         if (Objects.equals(params[1], "white")) {
-            view.drawBoard(game.game(), ChessGame.TeamColor.WHITE);
             lastDrawColor = ChessGame.TeamColor.WHITE;
         } else if (params[1].equals("black")) {
-            view.drawBoard(game.game(), ChessGame.TeamColor.BLACK);
             lastDrawColor = ChessGame.TeamColor.BLACK;
         } else {
             throw new ResponseException(ResponseException.Code.ClientError,
@@ -103,11 +138,10 @@ public class CommandManager implements MessageObserver{
         } catch (IOException e) {
             throw new RuntimeException(e);
         } catch (Exception e) {
-            throw new RuntimeException(e);
-//            throw new ResponseException(ResponseException.Code.ClientError,
-//                    "The Game ID needs to be a number in the list of games. Try \"list\"");
+            throw new ResponseException(ResponseException.Code.ClientError,
+                    "The Game ID needs to be a number in the list of games. Try \"list\"");
         }
-        view.drawBoard(game.game(), ChessGame.TeamColor.WHITE);
+//        view.drawBoard(game.game(), ChessGame.TeamColor.WHITE);
         lastDrawColor = ChessGame.TeamColor.WHITE;
         return "Enjoy the game!";
     }
@@ -224,7 +258,6 @@ public class CommandManager implements MessageObserver{
             case NOTIFICATION -> System.out.println(((NotificationMessage)notification).getMessage());
             case ERROR -> System.out.println(((ErrorMessage)notification).getMessage());
             case LOAD_GAME -> {
-                System.out.println("We made it to the notify method");
                 ChessGame.TeamColor color = getLastDrawColor();
                 GameData game = ((LoadGameMessage)notification).getGameData();
                 updateGameinList(game, game.gameID());
