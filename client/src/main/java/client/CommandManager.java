@@ -45,6 +45,7 @@ public class CommandManager implements MessageObserver{
         commands.put("create", new Command(1, "Expected: <name of new game>", this::create));
         commands.put("observe", new Command(1, "Expected: <Game Number>", this::observe));
         commands.put("play", new Command(1, "Expected: <Game Number> <White | Black>", this::join));
+        commands.put("highlight", new Command(1, "Expected: <position>", this::highlightMoves));
         commands.put("leave", new Command(0, "", params -> leave()));
         commands.put("resign", new Command(0, "", params -> resign()));
         commands.put("list", new Command(0, "", params -> list()));
@@ -55,6 +56,16 @@ public class CommandManager implements MessageObserver{
         this.serverFacade = serverFacade;
         this.webSocketFacade = webSocketFacade;
         this.view = view;
+    }
+
+    private String highlightMoves(String[] params) {
+        int i;
+        int j = Character.getNumericValue(params[0].charAt(1));
+        i = alphaToNum(params[0].charAt(0));
+        ChessPosition position = new ChessPosition(j,i);
+
+        view.drawBoard(gameList.get(lastDrawID).game(),getLastDrawColor(),position);
+        return "";
     }
 
     private String resign() throws IOException {
@@ -169,6 +180,29 @@ public class CommandManager implements MessageObserver{
                     quit - exit the chess program
                     help - display possible commands
                     """;
+        }
+        try {
+            webSocketFacade.session.isOpen();
+        } catch (Exception e) {
+            return """
+                create <NAME> - creates a new game with a given name
+                list - lists all games
+                play <ID> <White | Black> - joins an existing chess game as the selected color
+                observe <ID> - Watch an ongoing chess game
+                logout - logs out the current user to switch users or quit
+                help - displays possible commands
+                """;
+        }
+        if (webSocketFacade.session.isOpen()) {
+            return """
+                redraw - redraws the current state of the board
+                leave - leaves the game without ending it
+                highlight <position> - shows valid moves for the piece at the given position
+                help - displays possible commands
+                (for players only):
+                move <starting position> <ending position> - moves the piece at start position to end position
+                resign - forfeit the game
+                """;
         }
         return """
                 create <NAME> - creates a new game with a given name

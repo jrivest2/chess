@@ -2,9 +2,12 @@ package ui;
 
 import chess.ChessBoard;
 import chess.ChessGame;
+import chess.ChessMove;
 import chess.ChessPosition;
 
 import java.io.PrintStream;
+import java.util.ArrayList;
+import java.util.Collection;
 
 public class ConsoleView {
 
@@ -36,8 +39,23 @@ public class ConsoleView {
         print(EscapeSequences.SET_TEXT_COLOR_GREEN + "Goodbye! " + EscapeSequences.WHITE_KING + "\n" + EscapeSequences.RESET_TEXT_COLOR);
     }
 
+    // Overloaded drawBoard for Highlighting Legal Moves
+    public void drawBoard(ChessGame game, ChessGame.TeamColor perpsective) {
+        drawBoard(game, perpsective, null);
+    }
 
-    public void drawBoard(ChessGame game, ChessGame.TeamColor perspective) {
+    public void drawBoard(ChessGame game, ChessGame.TeamColor perspective, ChessPosition position) {
+        ArrayList<ChessPosition> validMoves = new ArrayList<>();
+        if (position != null && game.getBoard().getPiece(position) != null) {
+            Collection<ChessMove> moves = game.validMoves(position);
+        System.out.println("pos=" + position + " | validMoves=" + validMoves);
+            if (moves != null) {
+                for (ChessMove move : moves) {
+                    validMoves.add(move.getEndPosition());
+                }
+            }
+        }
+
         System.out.flush();
         System.out.println("\n");
         ChessBoard board = game.getBoard();
@@ -50,15 +68,15 @@ public class ConsoleView {
         if (perspective != ChessGame.TeamColor.WHITE) {modular = 0;}
         else {modular = 1;}
         if (perspective != ChessGame.TeamColor.WHITE) {
-            drawLoop(blackPerspLetters,board,perspective,nums,modular);
+            drawLoop(blackPerspLetters,board,perspective,nums,modular,position,validMoves);
         } else {
-            drawLoop(letters,board,perspective,nums,modular);
+            drawLoop(letters,board,perspective,nums,modular,position,validMoves);
         }
         resetColors();
         System.out.print('\n');
     }
 
-    private void drawLoop(String[] letters, ChessBoard board, ChessGame.TeamColor perspective, int[] nums, int modular) {
+    private void drawLoop(String[] letters, ChessBoard board, ChessGame.TeamColor perspective, int[] nums, int modular, ChessPosition position, ArrayList<ChessPosition> validMoves) {
         boolean checkTeam = perspective == ChessGame.TeamColor.WHITE;
         int i_start = checkTeam ? 9 : 0;
         int j_start = checkTeam ? 0 : 9;
@@ -67,9 +85,16 @@ public class ConsoleView {
 
         for (int i = i_start; checkTeam ? i > -1 : i < 10; i+= whtIter) {
             for (int j = j_start; checkTeam ? j < 10 : j > -1; j+= iter) {
+                ChessPosition currentPos = new ChessPosition(i,j);
+                boolean isLightSquare = (i % 2 == modular && j % 2 == modular || i == j || i % 2 != modular && j % 2 != modular);
                 if (i == 0 || i == 9 || j == 0 || j == 9) {
                     print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY);
-                } else if (i % 2 == modular && j % 2 == modular || i == j || i % 2 != modular && j % 2 != modular) {
+                } else if (currentPos.equals(position)) {
+                    print(EscapeSequences.SET_BG_COLOR_MAGENTA);
+                } else if (validMoves.contains(currentPos)) {
+                    print(isLightSquare ? EscapeSequences.SET_BG_COLOR_GREEN : EscapeSequences.SET_BG_COLOR_DARK_GREEN);
+                }
+                else if (isLightSquare) {
                     print(EscapeSequences.SET_BG_COLOR_DARK_GREY);
                 } else {
                     print(EscapeSequences.SET_BG_COLOR_BLACK);
@@ -84,7 +109,7 @@ public class ConsoleView {
                     }
                 } else if (j == 0 || j == 9) {
                     print("\u2001" + String.valueOf(nums[i]) + "\u2001");
-                } else if (board.getPiece(new ChessPosition(i, j)) == null) {
+                } else if (board.getPiece(new ChessPosition(i,j)) == null) {
                     print(EscapeSequences.EMPTY);
                     resetColors();
                 } else {

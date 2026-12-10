@@ -100,6 +100,16 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 connection.send(gson.toJson(new ErrorMessage("Please sign in")));
                 return;
             }
+            if (game.game().isInCheckmate(ChessGame.TeamColor.BLACK)
+                    || game.game().isInCheckmate(ChessGame.TeamColor.WHITE)
+                    || game.game().isInStalemate(ChessGame.TeamColor.BLACK)
+                    || game.game().isInStalemate(ChessGame.TeamColor.WHITE)
+                    || game.game().isGameover()) {
+                connection.send(gson.toJson(new ErrorMessage("Game is already over. No moves left.")));
+                game.game().setGameover(true);
+                gameDAO.putGame(game.game(),game.gameID());
+                return;
+            }
             ChessGame.TeamColor userColor;
             if (user.equals(game.whiteUsername())) { userColor = ChessGame.TeamColor.WHITE; }
             else if (user.equals(game.blackUsername())) { userColor = ChessGame.TeamColor.BLACK; }
@@ -109,16 +119,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
             if (game.game().getTeamTurn() != userColor) {
                 connection.send(gson.toJson(new ErrorMessage("It is not your turn. Please wait.")));
-                return;
-            }
-            if (game.game().isInCheckmate(ChessGame.TeamColor.BLACK)
-                    || game.game().isInCheckmate(ChessGame.TeamColor.WHITE)
-                    || game.game().isInStalemate(ChessGame.TeamColor.BLACK)
-                    || game.game().isInStalemate(ChessGame.TeamColor.WHITE)
-                    || game.game().isGameover()) {
-                connection.send(gson.toJson(new ErrorMessage("Game is already over. No moves left.")));
-                game.game().setGameover(true);
-                gameDAO.putGame(game.game(),game.gameID());
                 return;
             }
             game.game().makeMove(cmd.getMove());
