@@ -2,6 +2,7 @@ package client;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPiece;
 import chess.ChessPosition;
 import model.GameData;
 import model.ListGameResult;
@@ -98,7 +99,7 @@ public class CommandManager implements MessageObserver{
         iStart = alphaToNum(params[0].charAt(0));
         int iEnd;
         int jEnd = Character.getNumericValue(params[1].charAt(1));
-        iEnd = alphaToNum(params[0].charAt(0));
+        iEnd = alphaToNum(params[1].charAt(0));
         if (iStart > 8 || Character.isLetter(jStart) || iEnd > 8
                 || Character.isLetter(jEnd) || 1 > jStart
                 || jStart > 8 || 1 > jEnd || jEnd > 8) {
@@ -107,7 +108,22 @@ public class CommandManager implements MessageObserver{
 
         ChessPosition startPos = new ChessPosition(jStart,iStart);
         ChessPosition endPos = new ChessPosition(jEnd,iEnd);
-        ChessMove move = new ChessMove(startPos,endPos,null);
+        ChessPiece.PieceType promote = null;
+        if ((jEnd == 1 || jEnd == 8)
+                && gameList.get(lastDrawID).game().getBoard().getPiece(startPos).getPieceType() == ChessPiece.PieceType.PAWN) {
+            System.out.println("What piece would like to Promote to? queen/knight/bishop/rook\n");
+            String line = new Scanner(System.in).nextLine();
+            String[] tokens = line.trim().split("\\s+");
+            String promotionResponse = tokens[0].toLowerCase();
+            promote = switch (promotionResponse) {
+                case "queen" -> ChessPiece.PieceType.QUEEN;
+                case "knight" -> ChessPiece.PieceType.KNIGHT;
+                case "bishop" -> ChessPiece.PieceType.BISHOP;
+                case "rook" -> ChessPiece.PieceType.ROOK;
+                default ->  null;
+            };
+        }
+        ChessMove move = new ChessMove(startPos,endPos,promote);
 
         webSocketFacade.sendCommand(new MakeMoveCommand(serverFacade.getAuthToken(),gameList.get(lastDrawID).gameID(), move));
         return "";

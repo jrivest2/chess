@@ -123,14 +123,34 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
             game.game().makeMove(cmd.getMove());
             gameDAO.putGame(game.game(), id);
-            this.connections.broadcastAll(connection, new NotificationMessage(user + " made a move"),connections.getID(connection));
+            this.connections.broadcastAll(connection, new NotificationMessage(
+                    user + " made a move: " + cmd.getMove().getStartPosition() + " to "
+                            + cmd.getMove().getEndPosition()),connections.getID(connection));
             this.connections.broadcastAll(new LoadGameMessage(game), connections.getID(connection));
 
             if (game.game().isInCheckmate(ChessGame.TeamColor.BLACK)
                     || game.game().isInCheckmate(ChessGame.TeamColor.WHITE)
                     || game.game().isInStalemate(ChessGame.TeamColor.BLACK)
                     || game.game().isInStalemate(ChessGame.TeamColor.WHITE)) {
-                this.connections.broadcastAll(new NotificationMessage("Game over. No moves left."), connections.getID(connection));
+                if (game.game().isInCheckmate(ChessGame.TeamColor.BLACK)) {
+                    this.connections.broadcastAll(new NotificationMessage(game.blackUsername() + " is in CheckMate!\nGame Over"), connections.getID(connection));
+                    return;
+                } else if (game.game().isInCheckmate(ChessGame.TeamColor.WHITE)) {
+                    this.connections.broadcastAll(new NotificationMessage(game.whiteUsername() + " is in CheckMate!\nGame Over"), connections.getID(connection));
+                    return;
+                } else {
+                    this.connections.broadcastAll(new NotificationMessage("Game over. No moves left."), connections.getID(connection));
+                }
+            }
+
+            if (game.game().isInCheck(ChessGame.TeamColor.BLACK)){
+                this.connections.broadcastAll(new NotificationMessage(
+                        "Black Player: " + game.blackUsername() + " is in Check!"), connections.getID(connection));
+                return;
+            } else if (game.game().isInCheck(ChessGame.TeamColor.WHITE)){
+                this.connections.broadcastAll(new NotificationMessage(
+                        "White Player: " + game.whiteUsername() + " is in Check!"), connections.getID(connection));
+                return;
             }
         } catch (InvalidMoveException e) {
             connection.send(gson.toJson(new ErrorMessage("Invalid move")));
@@ -163,12 +183,12 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private void leave(SessionConnection connection, UserGameCommand cmd) {
         if (connection.isOpen()) {
-            this.connections.broadcastAll(connection, new NotificationMessage("Player left game"),connections.getID(connection));
-            this.connections.remove(connection);
-            String color;
             String tkn = cmd.getAuthToken();
             AuthData auth = authDao.getAuth(tkn);
             String user = auth.username();
+            this.connections.broadcastAll(connection, new NotificationMessage(user + " left game"),connections.getID(connection));
+            this.connections.remove(connection);
+            String color;
             GameData game = gameDAO.getGame(cmd.getGameID());
             String whtUser = game.whiteUsername();
             String blkUser = game.blackUsername();
